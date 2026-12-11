@@ -202,6 +202,16 @@ export function StatusBarVisibilityMenu({
           {t('auto.components.status.bar.StatusBar.copilotUsageMenu', 'Copilot Usage')}
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
+          checked={statusBarItems.includes('devin')}
+          onCheckedChange={() => {
+            recordFeatureInteraction('usage-tracking')
+            toggleStatusBarItem('devin')
+          }}
+        >
+          <AgentIcon agent="devin" size={14} />
+          {t('auto.components.status.bar.StatusBar.devinUsageMenu', 'Devin Usage')}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
           checked={statusBarItems.includes('deepseek')}
           onCheckedChange={() => {
             recordFeatureInteraction('usage-tracking')

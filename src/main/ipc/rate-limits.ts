@@ -47,6 +47,7 @@ export function registerRateLimitHandlers(
   ipc.handle('rateLimits:refreshGrok', () => rateLimits.refreshGrok())
   ipc.handle('rateLimits:refreshCursor', () => rateLimits.refreshCursor())
   ipc.handle('rateLimits:refreshCopilot', () => rateLimits.refreshCopilot())
+  ipc.handle('rateLimits:refreshDevin', () => rateLimits.refreshDevin())
   ipc.handle('rateLimits:refreshOpenCodeGo', () => rateLimits.refreshOpenCodeGo())
   ipc.handle('rateLimits:refreshZcode', () => rateLimits.refreshZcode())
   ipc.handle('rateLimits:refreshDeepSeek', () => rateLimits.refreshDeepSeek())

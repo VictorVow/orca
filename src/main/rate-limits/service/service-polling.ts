@@ -71,20 +71,10 @@ export abstract class RateLimitServicePolling extends RateLimitServiceFetchQueue
 
   protected getActiveProviderState(): ActiveProviderState[] {
     // Exhaustive provider keys prevent new providers from silently missing startup-error recovery.
+    const { opencodeGo, ...sameKeyed } = this.state
     const byProvider: Record<ActiveRateLimitProvider, ProviderRateLimits | null> = {
-      claude: this.state.claude,
-      codex: this.state.codex,
-      gemini: this.state.gemini,
-      'opencode-go': this.state.opencodeGo,
-      kimi: this.state.kimi,
-      minimax: this.state.minimax,
-      grok: this.state.grok,
-      antigravity: this.state.antigravity,
-      cursor: this.state.cursor,
-      copilot: this.state.copilot,
-      zcode: this.state.zcode,
-      muse: this.state.muse,
-      deepseek: this.state.deepseek
+      ...sameKeyed,
+      'opencode-go': opencodeGo
     }
     // Disabled or hidden providers keep settled snapshots and must not force full refresh cycles.
     return Object.entries(byProvider)
@@ -323,14 +313,25 @@ export abstract class RateLimitServicePolling extends RateLimitServiceFetchQueue
     await this.runActiveWindowRefreshPlan(plan)
   }
 
-  invalidateDeepSeekCredentialState(): void {
-    this.providerUsageGate.clearSuspendedReading('deepseek')
-    this.deepseekFetchGeneration += 1
+  private discardReading(provider: 'deepseek' | 'devin'): void {
+    this.providerUsageGate.clearSuspendedReading(provider)
     this.updateState({
       ...this.state,
-      deepseek: this.isProviderUsageEnabled('deepseek')
-        ? this.withFetchingStatus(null, 'deepseek')
-        : providerDisabledUsageSnapshot('deepseek')
+      [provider]: this.isProviderUsageEnabled(provider)
+        ? this.withFetchingStatus(null, provider)
+        : providerDisabledUsageSnapshot(provider)
     })
+  }
+
+  invalidateDeepSeekCredentialState(): void {
+    this.deepseekFetchGeneration += 1
+    this.discardReading('deepseek')
+  }
+
+  onDevinAccountChanged(): void {
+    this.discardReading('devin')
+    if (this.isProviderUsageEnabled('devin')) {
+      void this.fetchDevinOnly({ force: true }).catch(() => {})
+    }
   }
 }

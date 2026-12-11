@@ -21,6 +21,7 @@ import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-w
 import { AGY_HOST_SELECTION } from '../../antigravity/agy-account-selection'
 import { createAntigravityAccountUsageRecorder } from '../../rate-limits/providers/antigravity/antigravity-account-usage'
 import { resolveProviderUsagePolicy } from './provider-usage-policy'
+import { getManagedDataAccountService } from '../../managed-data-accounts/service'
 import { providerLiveUsageAccounts } from './provider-live-usage-accounts'
 
 export type ProviderAccountServices = {
@@ -277,6 +278,22 @@ export function createProviderAccountServices(
       codexRuntimeHome.resolveCodexManagedAccountHomeForInactiveFetch(account)
     )
   )
+  const dataAccounts = getManagedDataAccountService()
+  const selectedDevinAccount = (): string | null => {
+    try {
+      return dataAccounts.list('devin').activeAccountId
+    } catch {
+      return null
+    }
+  }
+  let lastDevinAccount = selectedDevinAccount()
+  dataAccounts.onChanged(() => {
+    const next = selectedDevinAccount()
+    if (next !== lastDevinAccount) {
+      lastDevinAccount = next
+      rateLimits.onDevinAccountChanged()
+    }
+  })
   // Every host runs the poll timer; ticks fetch only while a window or remote reader watches.
   rateLimits.start({ fetchImmediately: false })
   return { rateLimits, codexRuntimeHome, codexAccounts, claudeRuntimeAuth, claudeAccounts }

@@ -32,6 +32,7 @@ export const rateLimitsApi = {
   refreshGrok: (): Promise<RateLimitState> => ipcRenderer.invoke('rateLimits:refreshGrok'),
   refreshCursor: (): Promise<RateLimitState> => ipcRenderer.invoke('rateLimits:refreshCursor'),
   refreshCopilot: (): Promise<RateLimitState> => ipcRenderer.invoke('rateLimits:refreshCopilot'),
+  refreshDevin: (): Promise<RateLimitState> => ipcRenderer.invoke('rateLimits:refreshDevin'),
   refreshOpenCodeGo: (): Promise<RateLimitState> =>
     ipcRenderer.invoke('rateLimits:refreshOpenCodeGo'),
   refreshZcode: (): Promise<RateLimitState> => ipcRenderer.invoke('rateLimits:refreshZcode'),

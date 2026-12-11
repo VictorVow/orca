@@ -101,6 +101,19 @@ export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplici
     )
   }
 
+  protected async fetchDevinOnly(options?: { force?: boolean }): Promise<void> {
+    if (this.isFetching) {
+      if (options?.force) {
+        this.devinOnlyFetchQueued = true
+        return this.waitForFetchIdle()
+      }
+      return
+    }
+    return this.runFetchQueue((signal) =>
+      this.runFetchDevinOnlyCycle(signal, { force: options?.force ?? false })
+    )
+  }
+
   protected async fetchOpenCodeGoOnly(options?: { force?: boolean }): Promise<void> {
     if (this.isFetching) {
       if (options?.force) {
@@ -253,6 +266,10 @@ export abstract class RateLimitServiceFetchQueue extends RateLimitServiceExplici
     if (this.copilotOnlyFetchQueued) {
       this.copilotOnlyFetchQueued = false
       return (signal) => this.runFetchCopilotOnlyCycle(signal, { force: true })
+    }
+    if (this.devinOnlyFetchQueued) {
+      this.devinOnlyFetchQueued = false
+      return (signal) => this.runFetchDevinOnlyCycle(signal, { force: true })
     }
     if (this.openCodeGoOnlyFetchQueued) {
       this.openCodeGoOnlyFetchQueued = false

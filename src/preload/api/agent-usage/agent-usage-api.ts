@@ -83,6 +83,7 @@ export type RateLimitsApi = {
   refreshGrok: () => Promise<RateLimitState>
   refreshCursor: () => Promise<RateLimitState>
   refreshCopilot: () => Promise<RateLimitState>
+  refreshDevin: () => Promise<RateLimitState>
   refreshOpenCodeGo: () => Promise<RateLimitState>
   refreshZcode: () => Promise<RateLimitState>
   refreshDeepSeek: () => Promise<RateLimitState>

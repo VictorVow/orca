@@ -8814,6 +8814,12 @@
               "expired": {
                 "apiKey": "DeepSeek API key was rejected. Replace it in Settings."
               }
+            },
+            "devin": {
+              "expired": {
+                "managed": "Devin rejected this account. Run orca account add --agent devin on the computer running Orca to add it again.",
+                "cli": "Run devin auth login in a terminal on the computer running Orca, then retry usage."
+              }
             }
           },
           "StatusBar": {

@@ -1039,6 +1039,7 @@
         "gitBlameToggleDescription": "Show the author and age of the cursor line. Click it to open the commit.",
         "antigravityToggleDescription": "Show Antigravity subscription usage for the active workspace.",
         "deepseekToggleDescription": "Show DeepSeek API prepaid balance.",
+        "devinToggleDescription": "Show daily and weekly quota from your Devin CLI login.",
         "copilotToggleDescription": "Show remaining AI credits for your GitHub Copilot CLI account."
       },
       "menuBarIcon": {
@@ -6838,7 +6839,8 @@
             "museUsageMenu": "Muse Usage",
             "antigravityUsageMenu": "Antigravity Usage",
             "deepseekUsageMenu": "DeepSeek Balance",
-            "copilotUsageMenu": "Copilot Usage"
+            "copilotUsageMenu": "Copilot Usage",
+            "devinUsageMenu": "Devin Usage"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Connect an account",
@@ -7066,6 +7068,12 @@
             "rateLimitResetsAvailable_one": "{{count}} rate-limit reset available",
             "rateLimitResetsAvailable_other": "{{count}} rate-limit resets available",
             "unsupportedOwner": "Usage unavailable for {{server}}",
+            "devin": {
+              "expired": {
+                "managed": "Devin rejected this account. Run orca account add --agent devin on the computer running Orca to add it again.",
+                "cli": "Run devin auth login in a terminal on the computer running Orca, then retry usage."
+              }
+            },
             "deepseek": {
               "expired": {
                 "apiKey": "DeepSeek API key was rejected. Replace it in Settings."
@@ -12223,6 +12231,9 @@
             "51b0ccd6a2": "google",
             "2804a920ad": "gemini",
             "9660c5b2f1": "Show Gemini token and cost usage in the status bar.",
+            "devinTitle": "Devin usage",
+            "devinDescription": "Show your Devin quota in the status bar.",
+            "devin": "devin",
             "deepseekTitle": "DeepSeek balance",
             "deepseekDescription": "Show your DeepSeek API prepaid balance in the status bar.",
             "deepseek": "deepseek",

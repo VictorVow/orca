@@ -324,4 +324,9 @@ export class RateLimitService extends RateLimitServiceTargetUsageRead {
       }
     }
   }
+
+  async refreshDevin(): Promise<RateLimitState> {
+    await this.fetchDevinOnly({ force: true })
+    return this.getState()
+  }
 }

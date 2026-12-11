@@ -9,6 +9,7 @@ import {
   isCodexUsageSignInRequired,
   isCodexUsageUnavailable
 } from '../../agent-accounts/codex/codex-auth-errors'
+import { formatCliSignInExpired } from './cli-sign-in-expired-copy'
 import type { UsageCopyTranslate } from './usage-copy-translate'
 import {
   isClaudeUsageWaitingForClaude,
@@ -164,8 +165,8 @@ export function getProviderUsageStatusLabel(
   ) {
     return t('auto.components.status.bar.tooltip.minimax.expired.label', 'Sign-in expired')
   }
-  // Cursor-agent owns token rotation; signing into its CLI repairs expiry, not another Orca fetch.
-  if (p.provider === 'cursor' && p.usageMetadata?.failureKind === 'stale-token') {
+  // These CLIs own their login; signing into the CLI repairs expiry, not another Orca fetch.
+  if (formatCliSignInExpired(p, t)) {
     return t('auto.components.status.bar.tooltip.cursor.expired.label', 'Sign-in expired')
   }
   // No subscription is settled account state; refresh-failure copy would imply a fetch problem.
@@ -235,11 +236,9 @@ export function getProviderUsageErrorMessage(
       'Codex usage updates the next time Codex runs.'
     )
   }
-  if (p.provider === 'cursor' && p.usageMetadata?.failureKind === 'stale-token') {
-    return t(
-      'auto.components.status.bar.tooltip.cursor.expired.message',
-      'Run cursor-agent login in a terminal on the computer running Orca, then retry usage.'
-    )
+  const cliSignInExpired = formatCliSignInExpired(p, t)
+  if (cliSignInExpired) {
+    return cliSignInExpired
   }
   if (p.provider === 'claude') {
     switch (p.usageMetadata?.failureKind) {

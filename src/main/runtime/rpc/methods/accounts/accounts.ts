@@ -84,6 +84,7 @@ async function refreshExplicitProviderUsage(
     grok: () => rateLimits.refreshGrok(),
     cursor: () => rateLimits.refreshCursor(),
     copilot: () => rateLimits.refreshCopilot(),
+    devin: () => rateLimits.refreshDevin(),
     'opencode-go': () => rateLimits.refreshOpenCodeGo(),
     zcode: () => rateLimits.refreshZcode(),
     deepseek: () => rateLimits.refreshDeepSeek()

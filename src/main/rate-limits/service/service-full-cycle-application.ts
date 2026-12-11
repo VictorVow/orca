@@ -4,7 +4,7 @@ import { settleSiblingProviderResult } from './service-sibling-provider-result'
 import { hasKnownProvenanceChange } from './service-result-policy'
 import { resolveMuseCycleState, startMuseUsageFetch } from './service-muse-usage-fetch'
 import { resolveDeepSeekCycleState, startDeepSeekUsageFetch } from './service-deepseek-usage-fetch'
-import { startCopilotUsageFetch } from './service-copilot-usage-fetch'
+import { startLocalLoginUsageFetches } from './service-local-login-usage-fetch'
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { GatedUsageProvider } from './service-types'
 
@@ -46,7 +46,7 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       onBeforeFetch: (deepseek) => this.updateState({ ...this.state, deepseek }),
       getCurrent: () => this.state.deepseek
     })
-    const copilotTask = startCopilotUsageFetch(this.copilotUsageHost(), signal)
+    const localLoginTask = startLocalLoginUsageFetches(this.localLoginUsageHosts(), signal)
     let prepared
     try {
       prepared = await this.prepareFetchAllCycle(signal, options)
@@ -54,8 +54,8 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       if (!prepared) {
         museCycle.abort()
         deepseekCycle.abort()
-        copilotTask.abort()
-        await Promise.all([museResultPromise, deepseekTask.promise, copilotTask.promise])
+        localLoginTask.abort()
+        await Promise.all([museResultPromise, deepseekTask.promise, localLoginTask.promise])
         deepseekTask.restoreIfAborted()
       }
     }
@@ -273,10 +273,10 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
     })
 
     // Published separately so slow CLI probes never delay the sibling batch above.
-    const [museSettled, deepseekFetch, copilotSettled] = await Promise.all([
+    const [museSettled, deepseekFetch, localLoginSettled] = await Promise.all([
       museResultPromise,
       deepseekTask.promise,
-      copilotTask.promise
+      localLoginTask.promise
     ])
     if (signal.aborted) {
       deepseekTask.restoreIfAborted()
@@ -306,7 +306,7 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       applyStalePolicy: (fresh, prev) => this.applyStalePolicy(fresh, prev),
       onSettled: (reading) => this.trackActiveFailureStreak('deepseek', reading)
     })
-    const copilot = copilotTask.resolve(copilotSettled)
-    this.updateState({ ...this.state, muse, deepseek, copilot })
+    const localLogin = localLoginTask.resolve(localLoginSettled)
+    this.updateState({ ...this.state, muse, deepseek, ...localLogin })
   }
 }

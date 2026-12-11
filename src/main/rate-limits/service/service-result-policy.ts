@@ -12,7 +12,11 @@ import {
   isCodexUsageWaitingForCodex
 } from '../../../shared/agent-usage/status-copy/usage-waiting-for-cli'
 import { RateLimitServiceFetchControl } from './service-fetch-control'
-import type { CopilotUsageHost } from './service-copilot-usage-fetch'
+import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
+import type {
+  LocalLoginUsageHost,
+  LocalLoginUsageProvider
+} from './service-local-login-usage-fetch'
 import {
   INDIVIDUALLY_REFRESHABLE_PROVIDERS,
   LONG_STALE_THRESHOLD_MS,
@@ -173,19 +177,45 @@ export abstract class RateLimitServiceResultPolicy extends RateLimitServiceFetch
     return { ...current, status: 'fetching' }
   }
 
-  protected copilotUsageHost(): CopilotUsageHost {
+  private localLoginUsageHost(
+    provider: LocalLoginUsageProvider,
+    fetch: LocalLoginUsageHost['fetch']
+  ): LocalLoginUsageHost {
     return {
-      isEnabled: () => this.providerUsageGate.isEnabled('copilot', this.usageViewers > 0),
-      providerSignal: () => this.providerUsageGate.signal('copilot'),
-      getCurrent: () => this.state.copilot,
-      setCurrent: (copilot) => this.updateState({ ...this.state, copilot }),
-      getConfigured: () => this.copilotAuthConfigured,
-      setConfigured: (configured) => {
-        this.copilotAuthConfigured = configured
-      },
-      withFetchingStatus: (prev) => this.withFetchingStatus(prev, 'copilot'),
+      provider,
+      fetch,
+      isEnabled: () => this.providerUsageGate.isEnabled(provider, this.usageViewers > 0),
+      providerSignal: () => this.providerUsageGate.signal(provider),
+      getCurrent: () => this.state[provider],
+      setCurrent: (reading) => this.updateState({ ...this.state, [provider]: reading }),
+      withFetchingStatus: (prev) => this.withFetchingStatus(prev, provider),
       applyStalePolicy: (fresh, prev) => this.applyStalePolicy(fresh, prev),
-      trackFailureStreak: (reading) => this.trackActiveFailureStreak('copilot', reading)
+      trackFailureStreak: (reading) => this.trackActiveFailureStreak(provider, reading)
     }
+  }
+
+  protected copilotUsageHost(): LocalLoginUsageHost {
+    return this.localLoginUsageHost('copilot', async (signal) => {
+      const { fetchCopilotRateLimits } = await import('../providers/copilot/copilot-fetcher')
+      if (signal.aborted) {
+        return providerDisabledUsageSnapshot('copilot')
+      }
+      const result = await fetchCopilotRateLimits({ signal })
+      if (!signal.aborted) {
+        this.copilotAuthConfigured = result.configured
+      }
+      return result.rateLimits
+    })
+  }
+
+  protected devinUsageHost(): LocalLoginUsageHost {
+    return this.localLoginUsageHost('devin', async (signal) => {
+      const { fetchDevinRateLimits } = await import('../providers/devin/devin-fetcher')
+      return signal.aborted ? providerDisabledUsageSnapshot('devin') : fetchDevinRateLimits(signal)
+    })
+  }
+
+  protected localLoginUsageHosts(): LocalLoginUsageHost[] {
+    return [this.copilotUsageHost(), this.devinUsageHost()]
   }
 }

@@ -19,6 +19,7 @@ export abstract class RateLimitServiceFetchControl extends RateLimitServicePubli
       !this.grokOnlyFetchQueued &&
       !this.cursorOnlyFetchQueued &&
       !this.copilotOnlyFetchQueued &&
+      !this.devinOnlyFetchQueued &&
       !this.openCodeGoOnlyFetchQueued &&
       !this.zcodeOnlyFetchQueued &&
       !this.deepseekOnlyFetchQueued
@@ -40,6 +41,7 @@ export abstract class RateLimitServiceFetchControl extends RateLimitServicePubli
       this.grokOnlyFetchQueued ||
       this.cursorOnlyFetchQueued ||
       this.copilotOnlyFetchQueued ||
+      this.devinOnlyFetchQueued ||
       this.openCodeGoOnlyFetchQueued ||
       this.zcodeOnlyFetchQueued ||
       this.deepseekOnlyFetchQueued
@@ -126,6 +128,7 @@ export abstract class RateLimitServiceFetchControl extends RateLimitServicePubli
     this.grokOnlyFetchQueued = false
     this.cursorOnlyFetchQueued = false
     this.copilotOnlyFetchQueued = false
+    this.devinOnlyFetchQueued = false
     this.openCodeGoOnlyFetchQueued = false
     this.zcodeOnlyFetchQueued = false
     this.deepseekOnlyFetchQueued = false

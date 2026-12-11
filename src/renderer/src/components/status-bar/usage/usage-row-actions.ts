@@ -20,6 +20,7 @@ const REFRESHABLE_PROVIDERS: ReadonlySet<ProviderId> = new Set([
   'codex',
   'antigravity',
   'copilot',
+  'devin',
   'cursor',
   'opencode-go',
   'zcode',

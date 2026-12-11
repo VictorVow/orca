@@ -81,7 +81,14 @@ export const createRateLimitSlice: StateCreator<AppState, [], [], RateLimitSlice
       copilot: state.refreshCopilotRateLimits,
       'opencode-go': state.refreshOpenCodeGoRateLimits,
       zcode: state.refreshZcodeRateLimits,
-      deepseek: state.refreshDeepSeekRateLimits
+      deepseek: state.refreshDeepSeekRateLimits,
+      devin: async () => {
+        try {
+          set({ rateLimits: await window.api.rateLimits.refreshDevin() })
+        } catch (error) {
+          console.error('Failed to refresh Devin usage:', error)
+        }
+      }
     }
     await actions[provider]?.()
   },

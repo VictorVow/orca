@@ -82,7 +82,8 @@ const AGENT_ICON_PROVIDERS = [
   'zcode',
   'muse',
   'cursor',
-  'copilot'
+  'copilot',
+  'devin'
 ] as const
 
 export function ProviderIcon({
@@ -268,6 +269,9 @@ export function ProviderPanel({
   const mutedClass = inverted ? 'text-background/60' : 'text-muted-foreground'
   const faintClass = inverted ? 'text-background/50' : 'text-muted-foreground/80'
   const dividerClass = inverted ? 'border-background/15' : 'border-border/70'
+  const signInRejected =
+    (p?.provider === 'deepseek' || p?.provider === 'devin') &&
+    p?.usageMetadata?.failureKind === 'stale-token'
   const emptyBarClass = inverted ? 'bg-background/20' : embedded ? 'bg-foreground/10' : 'bg-muted'
 
   if (!p) {
@@ -408,16 +412,10 @@ export function ProviderPanel({
 
       {p.error ? (
         <ErrorMessage
-          label={
-            p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
-              ? getProviderUsageStatusLabel(p, t)
-              : undefined
-          }
+          label={signInRejected ? getProviderUsageStatusLabel(p, t) : undefined}
           message={
             formatKimiSessionExpired(p, t) ??
-            (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
-              ? getProviderUsageErrorMessage(p, t)
-              : p.error)
+            (signInRejected ? getProviderUsageErrorMessage(p, t) : p.error)
           }
           stale={hasUsageData(p)}
           inverted={inverted}

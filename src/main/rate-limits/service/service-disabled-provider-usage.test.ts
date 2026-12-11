@@ -13,6 +13,7 @@ import { fetchActiveClaudeRateLimits } from '../providers/claude/claude-active-u
 import { fetchAntigravityRateLimits } from '../providers/antigravity/antigravity-usage-fetcher'
 import { fetchInactiveClaudeAccountUsage } from '../providers/claude/claude-managed-account-usage'
 import { fetchCodexRateLimits } from '../providers/codex/codex-fetcher'
+import { fetchDevinRateLimits } from '../providers/devin/devin-fetcher'
 import { fetchCopilotRateLimits } from '../providers/copilot/copilot-fetcher'
 import { fetchCursorRateLimits } from '../providers/cursor/cursor-fetcher'
 import { readCursorAuthSession } from '../providers/cursor/cursor-auth'
@@ -74,6 +75,9 @@ vi.mock('../providers/zcode/zcode-usage-fetcher', () => ({
 }))
 vi.mock('../providers/muse/muse-usage-fetcher', () => ({
   fetchMuseRateLimits: vi.fn()
+}))
+vi.mock('../providers/devin/devin-fetcher', () => ({
+  fetchDevinRateLimits: vi.fn()
 }))
 vi.mock('../providers/copilot/copilot-fetcher', () => ({
   fetchCopilotRateLimits: vi.fn()
@@ -171,6 +175,9 @@ describe('RateLimitService disabled and hidden provider usage gating', () => {
     vi.mocked(fetchMuseRateLimits)
       .mockReset()
       .mockImplementation(async () => okReading('muse', 99))
+    vi.mocked(fetchDevinRateLimits)
+      .mockReset()
+      .mockImplementation(async () => okReading('devin', 11))
     vi.mocked(fetchCopilotRateLimits)
       .mockReset()
       .mockImplementation(async () => ({

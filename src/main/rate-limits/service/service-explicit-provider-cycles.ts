@@ -1,7 +1,7 @@
 import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { ZCODE_PLAN_SITE_BASE_URLS } from '../../../shared/agent-accounts/usage-credentials/zcode-plan-sites'
 import { RateLimitServiceProviderCycles } from './service-provider-cycles'
-import { runCopilotOnlyUsageCycle } from './service-copilot-usage-fetch'
+import { runLocalLoginOnlyUsageCycle } from './service-local-login-usage-fetch'
 import { applyOpenCodeGoApiKeyErrorFallback } from './service-full-cycle-fetchers'
 import { fetchDeepSeekFromConfig, hashDeepSeekConfig } from './service-deepseek-usage-fetch'
 import { settleSiblingProviderResult } from './service-sibling-provider-result'
@@ -89,7 +89,14 @@ export abstract class RateLimitServiceExplicitProviderCycles extends RateLimitSe
     signal: AbortSignal,
     options?: { force?: boolean }
   ): Promise<void> {
-    await runCopilotOnlyUsageCycle(this.copilotUsageHost(), signal, options)
+    await runLocalLoginOnlyUsageCycle(this.copilotUsageHost(), signal, options)
+  }
+
+  protected async runFetchDevinOnlyCycle(
+    signal: AbortSignal,
+    options?: { force?: boolean }
+  ): Promise<void> {
+    await runLocalLoginOnlyUsageCycle(this.devinUsageHost(), signal, options)
   }
 
   protected async runFetchOpenCodeGoOnlyCycle(

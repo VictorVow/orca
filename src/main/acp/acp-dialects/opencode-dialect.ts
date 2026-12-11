@@ -12,6 +12,7 @@ import type {
   ToolCallUpdate
 } from '../generated/acp-protocol.generated'
 import type { AcpDialect } from './acp-dialect'
+import { openCodeCommandPrompt } from './opencode-command-prompt'
 import { OPENCODE_CHILD_SESSION_CAPABILITY, openCodeChildUpdate } from './opencode-child-sessions'
 
 // Normalize rawOutput.metadata to the shared stdout/exitCode fields.
@@ -208,6 +209,7 @@ export const OPENCODE_ACP_DIALECT: AcpDialect = {
   },
   // The ACP server validates the variant itself.
   chatModelSplitsVariant: true,
+  commandPrompt: openCodeCommandPrompt,
   childSessionStop: {
     supported: (initialized) => initialized.agentCapabilities?.sessionCapabilities?.close != null
   },

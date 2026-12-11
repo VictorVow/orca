@@ -26,8 +26,10 @@ it('inlines picked skill content ahead of the message text', async () => {
     skills: [{ name: 'ponytail', path }]
   }
   const blocks = await acpPromptBlocks(body, false)
-  expect(blocks[0]).toMatchObject({ type: 'text' })
-  const first = blocks[0] as { type: 'text'; text: string }
+  const first = blocks[0]
+  if (first?.type !== 'text') {
+    throw new Error('expected the skill content as the leading text block')
+  }
   expect(first.text).toContain('<skill_content name="ponytail">')
   expect(first.text).toContain('Answer tersely.')
   expect(first.text).toContain(`Base directory for this skill: ${root}`)

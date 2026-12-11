@@ -1,4 +1,4 @@
-import { isAbsolute } from 'node:path'
+import { dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   agentSessionFailureFact,
@@ -123,10 +123,11 @@ async function imageBlock(
 
 /** `mentionRoot` links each `@path` there, for agents that read only linked files. */
 export async function acpPromptBlocks(
-  body: AgentJournalMessageItem,
+  journalBody: AgentJournalMessageItem,
   acceptsImages: boolean,
   mentionRoot?: string
 ): Promise<ContentBlock[]> {
+  const body = await withInlinedSkillContent(journalBody)
   // Reserve later text and file references before allocating image capacity.
   const blocks: ContentBlock[] = body.blocks.map((block) => {
     if (block.type === 'text') {
@@ -222,6 +223,65 @@ function isWithheldCommand(body: AgentJournalMessageItem, withheld: readonly str
   const text = block?.type === 'text' && rest.length === 0 ? block.text.trim() : ''
   // Neither arguments nor case make a withheld command safe, e.g. `/allow-all on`, `/CLEAR`.
   return text.startsWith('/') && withheld.includes(text.slice(1).split(/\s/, 1)[0].toLowerCase())
+}
+
+// A skill file has no reason to be larger than this; beyond it the pick degrades to the bare mention.
+const SKILL_CONTENT_MAX_BYTES = 256 * 1024
+
+/** Skill instructions as the message's own input, the form the agent's own expansion writes:
+ *  ACP has no skill input, and a bare `/name` that matches the agent's command catalog never
+ *  starts a turn (OpenCode routes it to a command invocation no ACP client can observe). */
+async function readSkillContentBlocks(
+  skills: readonly { name: string; path: string }[],
+  signal: AbortSignal
+): Promise<string | null> {
+  const texts: string[] = []
+  for (const skill of skills) {
+    if (!skill.path || !isAbsolute(skill.path)) {
+      continue
+    }
+    let content: string
+    try {
+      content = (
+        await readNodeFileWithinLimit(skill.path, SKILL_CONTENT_MAX_BYTES, {
+          regularFileOnly: true,
+          signal
+        })
+      ).buffer.toString('utf8')
+    } catch {
+      continue
+    }
+    const frontmatter = /^---\s*\r?\n[\s\S]*?\r?\n---\s*(?:\r?\n|$)/.exec(content)
+    const body = (frontmatter ? content.slice(frontmatter[0].length) : content).trim()
+    if (body.length > 0) {
+      texts.push(
+        [
+          `<skill_content name="${skill.name}">`,
+          `# Skill: ${skill.name}`,
+          '',
+          body,
+          '',
+          `Base directory for this skill: ${dirname(skill.path)}`,
+          'Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.',
+          '</skill_content>'
+        ].join('\n')
+      )
+    }
+  }
+  return texts.length > 0 ? texts.join('\n\n') : null
+}
+
+async function withInlinedSkillContent(
+  body: AgentJournalMessageItem
+): Promise<AgentJournalMessageItem> {
+  if (!body.skills?.length) {
+    return body
+  }
+  const content = await readSkillContentBlocks(body.skills, AbortSignal.timeout(READ_TIMEOUT_MS))
+  if (content === null) {
+    return body
+  }
+  return { ...body, blocks: [{ type: 'text', text: content }, ...body.blocks] }
 }
 
 export async function acpDispatchPrompt(

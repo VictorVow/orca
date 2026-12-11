@@ -94,7 +94,14 @@ export function useNativeChatPickerCompletion(args: {
       const result = applyPickerSuggestion(text, at, item)
       if (item.kind === 'skill' && textareaRef.current?.insertSkill) {
         const from = result.caret - result.insertedToken.length - 1
-        textareaRef.current.insertSkill(from, result.replacedEnd, result.insertedToken, item.path)
+        // Providers that report skills without files (OpenCode lists them as commands) still
+        // resolve the pick to its scanned file, so the send can select the skill's content.
+        textareaRef.current.insertSkill(
+          from,
+          result.replacedEnd,
+          result.insertedToken,
+          item.path ?? item.sources[0]?.skillFilePath
+        )
       }
       commitCompletion({
         textareaRef,

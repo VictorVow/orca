@@ -164,7 +164,7 @@ export function structuredAgentSessionSendBody(
 export function pickedSkillsInText(
   text: string,
   skills: readonly AgentJournalSkillRef[],
-  sigils: readonly ('$' | '/')[] = ['$']
+  sigils: readonly ('$' | '/')[] = ['$', '/']
 ): AgentJournalSkillRef[] {
   const seen = new Set<string>()
   return skills.filter((skill) => {

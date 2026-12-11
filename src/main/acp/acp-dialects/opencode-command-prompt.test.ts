@@ -5,7 +5,7 @@ import { acpDispatchPrompt } from '../turns/acp-prompt-content'
 async function sent(
   text: string,
   version = '2.5.1',
-  commands = ['git-commit', 'compact', 'ponytail']
+  commands: string[] | null = ['git-commit', 'compact', 'ponytail']
 ) {
   const blocks = await acpDispatchPrompt(
     { kind: 'message', role: 'user', blocks: [{ type: 'text', text }] },
@@ -15,7 +15,7 @@ async function sent(
         initialize: async () => ({ protocolVersion: 1, agentInfo: { name: 'OpenCode', version } })
       },
       options: {
-        readReportedCommands: () => commands.map((name) => ({ name, description: '' }))
+        readReportedCommands: () => commands?.map((name) => ({ name, description: `${name} help` }))
       },
       cwd: '/'
     }
@@ -36,4 +36,9 @@ it.each(['/ponytail hi', '/compact', '/home/me/x is broken', 'run /git-commit'])
 
 it('leaves OpenCode 1 commands as written', async () => {
   expect(await sent('/git-commit', '1.19.6')).toBe('/git-commit')
+})
+
+it('treats a name sent before the command list arrives as a command, but not a path', async () => {
+  expect(await sent('/git-commit', '2.5.1', null)).not.toMatch(/^\//)
+  expect(await sent('/home/me/x', '2.5.1', null)).toBe('/home/me/x')
 })

@@ -18,11 +18,11 @@ writeFileSync(
 writeFileSync(join(commands, 'zz-pinned.md'), '---\nagent: plan\n---\nLook around.\n')
 writeFileSync(join(root, '.opencode', 'secret.md'), 'secret')
 
-async function sent(text: string, version = '2.5.1') {
+async function sent(text: string, version = '2.5.1', agent = 'opencode2') {
   const blocks = await acpDispatchPrompt(
     { kind: 'message', role: 'user', blocks: [{ type: 'text', text }] },
     {
-      spec: acpLaunchSpecFor('opencode2')!,
+      spec: acpLaunchSpecFor(agent)!,
       connection: {
         initialize: async () => ({ protocolVersion: 1, agentInfo: { name: 'OpenCode', version } })
       },
@@ -44,6 +44,7 @@ it.each(['/zz-pinned', '/zz-plugin on', '/../secret', '/home/me/x is broken', 'r
   async (text) => expect(await sent(text)).toBe(text)
 )
 
-it('leaves OpenCode 1 commands as written', async () => {
+it('leaves OpenCode 1 and Kilo commands as written', async () => {
+  expect(await sent('/zz-ship', '7.8.40', 'kilo')).toBe('/zz-ship')
   expect(await sent('/zz-ship', '1.19.6')).toBe('/zz-ship')
 })

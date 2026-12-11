@@ -1,4 +1,3 @@
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import { readNodeFileWithinLimit } from '../../../shared/file-content/node-bounded-file-reader'
@@ -26,10 +25,10 @@ export async function openCodeCommandPrompt(
   const [, frontmatter, body] =
     /^(?:---[ \t]*\r?\n([^]*?)\r?\n---[ \t]*(?:\r?\n|$))?([^]*)$/.exec(file ?? '') ?? []
   // Only OpenCode can apply these; dropping them could run a read-only command with write access.
-  if (!body?.trim() || /^(?:agent|model|subagent|subtask)\s*:/m.test(frontmatter ?? '')) {
+  if (!body?.trim() || /^["']?(?:agent|model|subagent|subtask)["']?\s*:/m.test(frontmatter ?? '')) {
     return text
   }
-  return `The user ran the command /${name}${args ? ' with these arguments' : ' without arguments'}. Follow its instructions below, filling any argument placeholders such as $ARGUMENTS.${args ? `\n\n<arguments>\n${args}\n</arguments>` : ''}\n\n${body.trim()}`
+  return `The user ran the command /${name}${args ? ' with these arguments' : ' without arguments'}. Follow its instructions below, filling any argument placeholders such as $ARGUMENTS and replacing any !\`shell command\` with its output.${args ? `\n\n<arguments>\n${args}\n</arguments>` : ''}\n\n${body.trim()}`
 }
 
 async function readCommandFile(name: string, cwd: string): Promise<string | null> {
@@ -40,10 +39,7 @@ async function readCommandFile(name: string, cwd: string): Promise<string | null
       break
     }
   }
-  folders.push(
-    process.env.OPENCODE_CONFIG_DIR?.trim() || resolveOpenCodeConfigDirectory(),
-    join(homedir(), '.opencode')
-  )
+  folders.push(process.env.OPENCODE_CONFIG_DIR?.trim() || resolveOpenCodeConfigDirectory())
   for (const folder of folders) {
     // OpenCode reads both folders, and `commands` wins.
     for (const kind of ['commands', 'command']) {

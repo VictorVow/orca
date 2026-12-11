@@ -356,11 +356,7 @@ export type AcpDialect = {
   /** The agent advertises image prompts but drops image blocks, so images go as file references. */
   dropsPromptImages?: true
   /** Rewords a prompt whose leading `/command` the agent would run without showing its reply. */
-  commandPrompt?(
-    text: string,
-    initialized: InitializeResponse,
-    reported: readonly AvailableCommand[] | undefined
-  ): string
+  commandPrompt?(text: string, initialized: InitializeResponse, cwd: string): Promise<string>
   /** Hide these commands and reject command-only prompts before dispatch. */
   withheldCommands?: readonly string[]
   /** Which sign-in a not-signed-in chat needs; absent is the agent's usual one. */

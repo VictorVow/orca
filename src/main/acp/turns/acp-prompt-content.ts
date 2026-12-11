@@ -25,7 +25,6 @@ import type { AcpLaunchSpec } from '../launch/acp-launch-contract'
 import { ACP_MAX_LINE_BYTES } from '../transport/acp-peer-limits'
 import { acpAgentName } from '../session/acp-structured-agent-definitions'
 import type { AcpStructuredConnection } from '../process/acp-structured-connection'
-import type { AcpStructuredOptions } from '../options/acp-structured-options'
 import { acpSessionAcceptsImages } from '../protocol/acp-image-capability'
 import type { ContentBlock } from '../generated/acp-protocol.generated'
 import { acpFileMentionLinks } from './acp-file-mention-links'
@@ -42,7 +41,6 @@ const READ_TIMEOUT_MS = 15_000
 type AcpPromptSession = {
   spec: Pick<AcpLaunchSpec, 'agent' | 'dialect'>
   connection: Pick<AcpStructuredConnection, 'initialize'>
-  options: Pick<AcpStructuredOptions, 'readReportedCommands'>
   cwd: string
 }
 
@@ -242,11 +240,7 @@ async function withVisibleCommand(
   if (!commandPrompt || block?.type !== 'text' || !block.text.trimStart().startsWith('/')) {
     return body
   }
-  const text = commandPrompt(
-    block.text,
-    await session.connection.initialize(),
-    session.options.readReportedCommands()
-  )
+  const text = await commandPrompt(block.text, await session.connection.initialize(), session.cwd)
   return { ...body, blocks: body.blocks.with(index, { ...block, text }) }
 }
 

@@ -246,10 +246,6 @@ export class AcpStructuredOptions {
       .map((row) => acpSessionSlashCommand(row, this.dialect, this.isBuiltin(row, commands)))
   }
 
-  readReportedCommands(): readonly AvailableCommand[] | undefined {
-    return this.reportedCommands
-  }
-
   readCommands(): AgentSessionSlashCommand[] | undefined {
     return this.commands
   }

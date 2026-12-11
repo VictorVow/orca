@@ -1,41 +1,61 @@
-import type { AvailableCommand, InitializeResponse } from '../generated/acp-protocol.generated'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
+import { readNodeFileWithinLimit } from '../../../shared/file-content/node-bounded-file-reader'
+import type { InitializeResponse } from '../generated/acp-protocol.generated'
 
-// These act on the session itself, which a model reading their name cannot do.
-const SESSION_COMMANDS = new Set(['compact', 'goal', 'automation'])
+const COMMAND_FILE_MAX_BYTES = 256 * 1024
 
 /** OpenCode 2.x runs a `/command` unseen: it ends the prompt at once and streams none of the reply.
- *  Leading with other words makes it an ordinary prompt, which the model answers in the chat. A command file's own
- *  agent, model and subagent settings are lost. */
-export function openCodeCommandPrompt(
+ *  Sending the command file's own text instead makes it an ordinary prompt, answered in the chat.
+ *  Commands without a file, such as a plugin's, stay OpenCode's to run. */
+export async function openCodeCommandPrompt(
   text: string,
   initialized: InitializeResponse,
-  reported: readonly AvailableCommand[] | undefined
-): string {
+  cwd: string
+): Promise<string> {
   // 1.x waits for its commands.
   if (Number.parseInt(initialized.agentInfo?.version ?? '', 10) < 2) {
     return text
   }
-  const name = /^\s*\/(\S+)/.exec(text)?.[1]
-  if (!name || SESSION_COMMANDS.has(name)) {
+  const [, name, args] = /^\s*\/(\S+)\s*([^]*)$/.exec(text) ?? []
+  if (!name || name.includes('\\') || name.split('/').some((part) => !part || part === '..')) {
     return text
   }
-  // A chat's first prompt can beat the report; a path is not a command.
-  const command = reported ? openCodeCommand(name, reported) : !name.includes('/') && { name }
-  if (!command) {
+  const file = await readCommandFile(name, cwd)
+  const [, frontmatter, body] =
+    /^(?:---[ \t]*\r?\n([^]*?)\r?\n---[ \t]*(?:\r?\n|$))?([^]*)$/.exec(file ?? '') ?? []
+  // Only OpenCode can apply these; dropping them could run a read-only command with write access.
+  if (!body?.trim() || /^(?:agent|model|subagent|subtask)\s*:/m.test(frontmatter ?? '')) {
     return text
   }
-  const description =
-    'description' in command && command.description
-      ? ` It is described as: ${JSON.stringify(command.description)}.`
-      : ''
-  return `The user invoked /${name}, as written below.${description} If an available skill has that exact name, load it with the skill tool and follow it. Otherwise read the OpenCode command's own instructions, from \`commands/${name}.md\` or \`command/${name}.md\` in this project's hidden \`.opencode\` folder or the global \`~/.config/opencode\` folder, or from \`commands\` in an \`opencode.json\` or \`opencode.jsonc\` in the project or that global folder, and follow them. If there are none, do what its description says, or say that it was not found if it has none.\n\n${text}`
+  return `The user ran the command /${name}${args ? ' with these arguments' : ' without arguments'}. Follow its instructions below, filling any argument placeholders such as $ARGUMENTS.${args ? `\n\n<arguments>\n${args}\n</arguments>` : ''}\n\n${body.trim()}`
 }
 
-function openCodeCommand(
-  name: string,
-  reported: readonly AvailableCommand[]
-): AvailableCommand | undefined {
-  // OpenCode lists commands, then `compact`, then skills no command shadows, which it answers in the chat.
-  const end = reported.findIndex((command) => command.name === 'compact')
-  return reported.slice(0, end === -1 ? undefined : end).find((command) => command.name === name)
+async function readCommandFile(name: string, cwd: string): Promise<string | null> {
+  const folders: string[] = []
+  for (let folder = cwd; ; folder = dirname(folder)) {
+    folders.push(join(folder, '.opencode'))
+    if (dirname(folder) === folder) {
+      break
+    }
+  }
+  folders.push(
+    process.env.OPENCODE_CONFIG_DIR?.trim() || resolveOpenCodeConfigDirectory(),
+    join(homedir(), '.opencode')
+  )
+  for (const folder of folders) {
+    // OpenCode reads both folders, and `commands` wins.
+    for (const kind of ['commands', 'command']) {
+      const read = await readNodeFileWithinLimit(
+        join(folder, kind, `${name}.md`),
+        COMMAND_FILE_MAX_BYTES,
+        { regularFileOnly: true }
+      ).catch(() => null)
+      if (read) {
+        return read.buffer.toString('utf8').replace(/^﻿/, '')
+      }
+    }
+  }
+  return null
 }
